@@ -1,0 +1,23 @@
+{
+	"description": "Eliminate nesting in an OpenAPI specification in Go by promoting inline schemas, responses, request bodies, and parameters into named entries under components, replacing each with a $ref reference.",
+	"topics": [
+		"api",
+		"api-tools",
+		"components",
+		"flatten",
+		"go",
+		"json",
+		"json-schema",
+		"openapi",
+		"schema",
+		"swagger"
+	],
+	"coverage": 93,
+	"devtoolVersion": "v0.0.0-20261223232309-1758719ab783",
+	"kind": "cli",
+	"tools": {
+		"golangci-lint": "v2.16.0",
+		"govulncheck": "v1.11.0",
+		"pkgsite": "v0.8.0"
+	}
+}

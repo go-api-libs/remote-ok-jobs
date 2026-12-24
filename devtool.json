@@ -1,0 +1,24 @@
+{
+	"description": "Go library for the Remote OK Jobs API. Remote OK is the #1 remote-only jobs board on the web. It has over 30,000+ remote job listings, adding new ones every day. With this API, now you can build apps with our data feed which covers 80% of remote jobs on the web.",
+	"topics": [
+		"api",
+		"api-client",
+		"api-library",
+		"go",
+		"golang",
+		"integration",
+		"openapi",
+		"openapi3",
+		"remote-ok-jobs",
+		"remote-ok-jobs-api",
+		"remoteokjobs"
+	],
+	"coverage": 95.3,
+	"devtoolVersion": "v0.0.0-20261224124355-a14b11c03d02",
+	"kind": "apilib",
+	"tools": {
+		"golangci-lint": "v2.16.0",
+		"govulncheck": "v1.11.0",
+		"pkgsite": "v0.8.0"
+	}
+}

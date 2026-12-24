@@ -1,0 +1,20 @@
+{
+	"description": "Builds Go error messages that say where in a data structure the problem is, for code that checks nested data such as JSON or YAML files. Example: components.schemas[\"Pet\"].allOf[0]: invalid schema",
+	"topics": [
+		"error-handling",
+		"errors",
+		"golang",
+		"json",
+		"openapi",
+		"yaml"
+	],
+	"coverage": 100,
+	"devtoolVersion": "v0.0.0-20261223232309-1758719ab783",
+	"reviewed": "2026-12-23T19:11:53Z",
+	"kind": "library",
+	"tools": {
+		"golangci-lint": "v2.16.0",
+		"govulncheck": "v1.11.0",
+		"pkgsite": "v0.8.0"
+	}
+}
