@@ -29,11 +29,11 @@ var jsonOptsLenient = json.JoinOptions(jsonOpts, json.RejectUnknownMembers(false
 
 // Job defines a model
 type Job struct {
-	LastUpdated *int      `json:"last_updated,omitzero"`
+	LastUpdated int       `json:"last_updated,omitzero"`
 	Legal       string    `json:"legal,omitzero"`
 	Slug        string    `json:"slug,omitzero"`
 	ID          string    `json:"id,omitzero"`
-	Epoch       *int      `json:"epoch,omitzero"`
+	Epoch       int       `json:"epoch,omitzero"`
 	Date        time.Time `json:"date,omitzero"`
 	Company     string    `json:"company,omitzero"`
 	CompanyLogo url.URL   `json:"company_logo,omitzero"`
@@ -41,13 +41,13 @@ type Job struct {
 	Tags        []string  `json:"tags,omitzero"`
 	Description string    `json:"description,omitzero"`
 	Location    string    `json:"location,omitzero"`
-	SalaryMin   *int      `json:"salary_min,omitzero"`
-	SalaryMax   *int      `json:"salary_max,omitzero"`
+	SalaryMin   int       `json:"salary_min,omitzero"`
+	SalaryMax   int       `json:"salary_max,omitzero"`
 	ApplyURL    url.URL   `json:"apply_url,omitzero"`
 	Logo        url.URL   `json:"logo,omitzero"`
 	URL         url.URL   `json:"url,omitzero"`
-	Original    *bool     `json:"original,omitzero"`
-	Verified    *bool     `json:"verified,omitzero"`
+	Original    bool      `json:"original,omitzero"`
+	Verified    bool      `json:"verified,omitzero"`
 }
 
 // Jobs defines a model

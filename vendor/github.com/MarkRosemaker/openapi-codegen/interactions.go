@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/MarkRosemaker/cassette"
 	"github.com/MarkRosemaker/openapi-codegen/ir"
@@ -34,7 +35,7 @@ func matchInteractions(doc *ir.Document, interactions cassette.Interactions) err
 			return err
 		}
 
-		call.Client = interactionClient(doc, optionalKeys(doc.Auth.Others, ia.Request))
+		call.Client = interactionClient(doc, recordedAt(doc, &ia.Request.URL), optionalKeys(doc.Auth.Others, ia.Request))
 		doc.InteractionCalls = append(doc.InteractionCalls, call)
 	}
 
@@ -45,7 +46,12 @@ func matchInteractions(doc *ir.Document, interactions cassette.Interactions) err
 func interactionCall(doc *ir.Document, ia *cassette.Interaction) (ir.InteractionCall, error) {
 	u := &ia.Request.URL
 
-	op, pathVals := pickOperation(doc.Operations, ia.Request.Method, relativePath(u.Path, doc.BaseURL.Path), u.Query())
+	base := doc.BaseURL.Path
+	if server := recordedAt(doc, u); server != nil {
+		base = server.Path
+	}
+
+	op, pathVals := pickOperation(doc.Operations, ia.Request.Method, u.Path, base, u.Query())
 	if op == nil {
 		return ir.InteractionCall{}, fmt.Errorf("interaction %s %s: no matching operation found", ia.Request.Method, u)
 	}
@@ -107,14 +113,19 @@ func isRefusal(doc *ir.Document, resp *cassette.Response) bool {
 	return true
 }
 
-// relativePath is path without the base URL's path, which is where the operations' paths start.
+// relativePath is path without the base URL's path, which is where the operations' paths start. A path that only
+// begins with the same letters, as /v1beta/pets for /v1, stays as it is.
 func relativePath(path, base string) string {
-	rel := strings.TrimPrefix(path, base)
-	if !strings.HasPrefix(rel, "/") {
-		rel = "/" + rel
-	}
+	rel, ok := strings.CutPrefix(path, base)
 
-	return rel
+	switch {
+	case ok && rel == "":
+		return "/"
+	case ok && strings.HasPrefix(rel, "/"):
+		return rel
+	default:
+		return path
+	}
 }
 
 // queryArgs are the literals of the query parameters of op the query of u holds a value for.
@@ -380,13 +391,13 @@ func findResponse(op *ir.Operation, statusCode int) *ir.Response {
 }
 
 // pickOperation returns the operation whose method and path template best
-// match the URL. An exact segment-count match beats a trailing-wildcard one,
+// match the path, which starts with that of the operation's server, else with base. An exact segment-count match beats a trailing-wildcard one,
 // so /tasks/{taskId}/score/up wins over /tasks/{taskId} for
 // /tasks/abc/score/up; among matches of the same kind, more literal segments
 // win, as with net/http's ServeMux, so /things/running beats /things/{thingID}
 // for /things/running. The path template breaks any remaining tie. An operation whose path key fixes a query, as
 // /query?function=OVERVIEW, matches only a request that carries it, and beats one that fixes less of it.
-func pickOperation(ops []ir.Operation, method, relPath string, query url.Values) (*ir.Operation, map[string]string) {
+func pickOperation(ops []ir.Operation, method, path, base string, query url.Values) (*ir.Operation, map[string]string) {
 	var (
 		bestOp      *ir.Operation
 		bestVals    map[string]string
@@ -405,7 +416,12 @@ func pickOperation(ops []ir.Operation, method, relPath string, query url.Values)
 			continue
 		}
 
-		vals, ok, exact := matchPathTemplate(op.PathTemplate, relPath)
+		opBase := base
+		if op.BaseURL != nil {
+			opBase = op.BaseURL.Path
+		}
+
+		vals, ok, exact := matchPathTemplate(op.PathTemplate, relativePath(path, opBase))
 		if !ok {
 			continue
 		}
@@ -466,7 +482,7 @@ func literalSegments(template string) int {
 // value reports whether the match was segment-for-segment exact; callers should
 // prefer an exact match over a wildcard one.
 func matchPathTemplate(template, path string) (params map[string]string, matched, exact bool) {
-	// The client builds its URL with url.JoinPath, which drops a trailing slash, so neither side's counts.
+	// a trailing slash tells no two operations apart, so neither side's counts
 	tParts := strings.Split(strings.TrimSuffix(template, "/"), "/")
 	pParts := strings.Split(strings.TrimSuffix(path, "/"), "/")
 
@@ -521,7 +537,7 @@ func extractSegmentParam(tmpl, value string, out map[string]string) bool {
 	suffix := tmpl[end+1:]
 	name := tmpl[start+1 : end]
 
-	if !strings.HasPrefix(value, prefix) || !strings.HasSuffix(value, suffix) {
+	if len(value) < len(prefix)+len(suffix) || !strings.HasPrefix(value, prefix) || !strings.HasSuffix(value, suffix) {
 		return false
 	}
 
@@ -535,9 +551,6 @@ func extractSegmentParam(tmpl, value string, out map[string]string) bool {
 	return true
 }
 
-// goLiteralForType returns a Go literal expression for value given a path,
-// query, or header param, mirroring ir.Param.FormatExpr, which performs the
-// same conversion in the other direction when the client builds the request.
 // sliceLiteral is a Go literal of an array parameter holding values.
 func sliceLiteral(p ir.Param, values []string) string {
 	elems := make([]string, len(values))
@@ -548,6 +561,9 @@ func sliceLiteral(p ir.Param, values []string) string {
 	return p.Type + "{" + strings.Join(elems, ", ") + "}"
 }
 
+// goLiteralForType returns a Go literal expression for value given a path,
+// query, or header param, mirroring ir.Param.FormatExpr, which performs the
+// same conversion in the other direction when the client builds the request.
 func goLiteralForType(p ir.Param, value string) string {
 	// a generated type takes the literal of the type it was declared from
 	switch cmp.Or(p.BaseType, p.Type) {
@@ -955,18 +971,102 @@ func optionalKeys(others []ir.APIKey, req cassette.Request) []string {
 	return opts
 }
 
-// interactionClient is the variable of the client that sends the optional keys opts set, adding it to doc.
-func interactionClient(doc *ir.Document, opts []string) string {
-	if len(opts) == 0 {
+// recordedAt is the server besides the first that a call to u was made against, or nil: the one of
+// [ir.Document.OtherServers] with u's scheme and host whose path u is below, the longest such path. Any other call
+// is taken for one to the first server, whatever its host: a recording may be of a server standing in for it.
+func recordedAt(doc *ir.Document, u *url.URL) *ir.URLParts {
+	var at *ir.URLParts
+
+	for i := range doc.OtherServers {
+		s := &doc.OtherServers[i]
+		if s.Scheme != u.Scheme || s.Host != u.Host || !below(u.Path, s.Path) {
+			continue
+		}
+
+		if at == nil || len(s.Path) > len(at.Path) {
+			at = s
+		}
+	}
+
+	if at != nil && doc.BaseURL.Scheme == u.Scheme && doc.BaseURL.Host == u.Host &&
+		below(u.Path, doc.BaseURL.Path) && len(doc.BaseURL.Path) >= len(at.Path) {
+		return nil
+	}
+
+	return at
+}
+
+// below reports whether path is base or a path below it. One that only begins with the same letters, as
+// /v1beta/pets for /v1, is not.
+func below(path, base string) bool {
+	rel, ok := strings.CutPrefix(path, base)
+
+	return ok && (rel == "" || strings.HasPrefix(rel, "/"))
+}
+
+// interactionClient is the variable of the client that calls server, nil for the first, and sends the optional keys
+// opts set, adding it to doc.
+func interactionClient(doc *ir.Document, server *ir.URLParts, opts []string) string {
+	if server == nil && len(opts) == 0 {
 		return "c"
 	}
 
-	name := "with" + strings.TrimPrefix(strings.Join(opts, ""), "With")
-	name = strings.ToLower(name[:1]) + name[1:]
-
-	if !slices.ContainsFunc(doc.InteractionClients, func(c ir.InteractionClient) bool { return c.Name == name }) {
-		doc.InteractionClients = append(doc.InteractionClients, ir.InteractionClient{Name: name, Options: opts})
+	var name string
+	if server != nil {
+		name = "at" + pascal(server.Host)
 	}
 
-	return name
+	if len(opts) > 0 {
+		name += "With" + strings.TrimPrefix(strings.Join(opts, ""), "With")
+	}
+
+	name = strings.ToLower(name[:1]) + name[1:]
+
+	// two servers of one host differ by a number
+	for n, base := 2, name; ; n++ {
+		i := slices.IndexFunc(doc.InteractionClients, func(c ir.InteractionClient) bool { return c.Name == name })
+		if i < 0 {
+			doc.InteractionClients = append(doc.InteractionClients, ir.InteractionClient{Name: name, Server: server, Options: opts})
+
+			return name
+		}
+
+		if same(doc.InteractionClients[i].Server, server) {
+			return name
+		}
+
+		name = base + strconv.Itoa(n)
+	}
+}
+
+// same reports whether two servers of a client are one: both the first, or the same other.
+func same(a, b *ir.URLParts) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	return *a == *b
+}
+
+// pascal is a host as part of a Go name: its letters and digits, each run begun with a capital, as OpenrouterAi for
+// openrouter.ai.
+func pascal(host string) string {
+	var b strings.Builder
+
+	upper := true
+
+	for _, r := range host {
+		switch {
+		case !unicode.IsLetter(r) && !unicode.IsDigit(r):
+			upper = true
+		case upper:
+			b.WriteRune(unicode.ToUpper(r))
+
+			upper = false
+		default:
+			b.WriteRune(r)
+		}
+	}
+
+	return b.String()
 }

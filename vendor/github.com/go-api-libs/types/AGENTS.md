@@ -15,27 +15,29 @@ cost you something.
 
 ## Starting work
 
-- Pull `main` and branch from it. Name the branch after the work, prefixed `feat/`, `fix/` or `chore/` if possible.
+- Pull `master` and branch from it. Name the branch after the work, prefixed `feat/`, `fix/` or `chore/` if possible.
   These branch rules win over any branch a session is assigned.
-- A pull request merges squashed: one commit on `main`, titled and
+- A pull request merges squashed: one commit on `master`, titled and
   described as the pull request is, so write those for the log.
   Merging deletes the branch. The next piece of work is a new branch off
-  `main` with a name of its own — never the same one again, and never more
+  `master` with a name of its own — never the same one again, and never more
   commits on the one that merged.
 - One branch and one pull request at a time — one thing at a time, in this
   repository, in this conversation. Keep working on that branch until it is
-  merged, then start again from `main`. Somebody else's pull request here,
+  merged, then start again from `master`. Somebody else's pull request here,
   or your own in another repository, is not in the way: a change spanning
   two repositories is two pull requests.
 - A new idea that arrives while a pull request is open belongs in that
   pull request if it fits, and on `docs/roadmap.md` if it is bigger than it.
   Not in a second branch.
-- While a branch is open, leave `main` alone. Do not go looking for what
-  has changed on it, and do not merge it in. Reconciling is its own
-  instruction, and you will be given it when it is wanted. Where the pull
-  request stops being mergeable, say so and stop — that is the instruction
-  arriving, and it is not yours to give yourself.
-- Once the pull request has merged, `main` is yours to read again: see
+- While a branch is open, leave `master` alone. Do not go looking for what
+  has changed on it, and do not merge it in to keep up with it.
+- Where the pull request stops being mergeable, resolve the conflicts at once,
+  without being asked: merge `master` into the branch, never rebase or
+  force-push, and keep both what it changed and the branch's work. Run
+  `make ready`, push, and say in the chat what conflicted and how it was
+  resolved.
+- Once the pull request has merged, `master` is yours to read again: see
   [The next step](#the-next-step).
 
 ## Cross-repo dependencies
@@ -68,6 +70,8 @@ says.
 - Push each commit as soon as it is made.
 - Open the pull request yourself once there is something to review. Do not
   wait to be asked for it.
+- Every mention of a pull request in the chat is a link to it, never a bare
+  number.
 
 ## Generated files
 
@@ -122,9 +126,14 @@ generated. Your own rules go below that block, where they win — in a
 - Reply to review feedback in the conversation with whoever raised it, not as
   a comment on the pull request.
 - Resolve a thread once you have acted on it.
-- Watching a pull request costs nothing, so do not spend a turn subscribing
-  or unsubscribing and do not ask which is wanted. If it happens by itself,
-  leave it. You will be told when there is a review to act on.
+- Watching a pull request costs nothing, so leave it watched: never
+  unsubscribe, not even once it has merged or closed. The call stops the
+  session until the owner approves it. Do not subscribe either, and do not
+  ask which is wanted. If watching starts by itself, leave it. You will be
+  told when there is a review to act on.
+- A scheduled task that runs once turns itself off afterwards, so leave it
+  rather than delete it: deleting one stops the session until the owner
+  confirms it.
 
 ## The next step
 
@@ -135,8 +144,10 @@ one thing that matters most now.
 
 - **A question is open:** ask it, again if it went unanswered.
 - **A pull request needs more:** say what it needs.
-- **A pull request is ready:** suggest merging it, with its link.
-- **A pull request has merged:** pull `main` and read what changed on it
+- **A pull request is ready:** run `make ready` once more, on the branch as
+  it is pushed, and commit and push what it changes. Once it passes, suggest
+  merging the pull request.
+- **A pull request has merged:** pull `master` and read what changed on it
   besides your work. The owner changes the roadmap and the code outside the
   conversation. Then suggest the top one to three ways forward, from the
   roadmap or from what would close off the work just done.

@@ -271,7 +271,7 @@ func reconcileTypeMismatch(a, b *openapi.Schema, tp openapi.DataType, isParam bo
 
 		return false, nil
 	case tp == openapi.TypeString && (b.Type == openapi.TypeNumber || b.Type == openapi.TypeInteger) && isNumericString(a),
-		tp == openapi.TypeNumber && b.Type == openapi.TypeString && isNumericString(b):
+		(tp == openapi.TypeNumber || tp == openapi.TypeInteger) && b.Type == openapi.TypeString && isNumericString(b):
 		// an API that sends numbers as strings, such as "9.5", and now and then a number, such as 0.0
 		mergeStringOrNumber(a, b)
 		return true, nil
@@ -295,8 +295,10 @@ func reconcileTypeMismatch(a, b *openapi.Schema, tp openapi.DataType, isParam bo
 		// rather than silently discarding one of them
 		mergeDateTimeOrTimestamp(a, b)
 		return true, nil
-	case a.Type == openapi.TypeInteger && b.Type == openapi.TypeString:
-		b.Replace(a)
+	case !isParam && isNumber(tp) && b.Type == openapi.TypeString,
+		!isParam && tp == openapi.TypeString && isNumber(b.Type):
+		// a number in one body and words in another, as a plan's traffic, 30 or "unlimited", is either; not so a parameter
+		mergeNumberOrWords(a, b)
 		return true, nil
 	case a.Type == openapi.TypeObject && b.Type == openapi.TypeArray,
 		a.Type == openapi.TypeArray && b.Type == openapi.TypeObject:
@@ -831,8 +833,10 @@ func isZeroDoubleExample(marshaledSchema string) bool {
 // one sample and as a plain value in another, by merging the plain value into
 // the array's item schema.
 func mergeArrayParamMismatch(a, b *openapi.Schema) error {
+	title, desc := a.Title, a.Description // of the parameter, not of its items
+
 	if a.Type == openapi.TypeArray {
-		if err := Schema(deref(a.Items), b, false); err != nil {
+		if err := mergeItem(a, b); err != nil {
 			return fmt.Errorf("item of param: %w", err)
 		}
 
@@ -848,7 +852,11 @@ func mergeArrayParamMismatch(a, b *openapi.Schema) error {
 		return nil
 	}
 
-	if err := Schema(a, deref(b.Items), false); err != nil {
+	if b.Items == nil {
+		if err := mergeItem(b, a); err != nil {
+			return fmt.Errorf("item of param: %w", err)
+		}
+	} else if err := Schema(a, deref(b.Items), false); err != nil {
 		return fmt.Errorf("item of param: %w", err)
 	}
 
@@ -859,7 +867,25 @@ func mergeArrayParamMismatch(a, b *openapi.Schema) error {
 		}
 	}
 
+	b.Title, b.Description = title, desc
 	a.Replace(b)
+
+	return nil
+}
+
+// mergeItem merges item into the items of list, which has none yet where it was only ever seen empty.
+func mergeItem(list, item *openapi.Schema) error {
+	if list.Items != nil {
+		return Schema(deref(list.Items), item, false)
+	}
+
+	list.Items = &openapi.Schema{}
+	list.Items.Replace(item)
+	list.Items.Title, list.Items.Description = "", ""
+
+	if seenEmpty(list) {
+		list.MaxItems = nil
+	}
 
 	return nil
 }
@@ -1400,6 +1426,10 @@ func mergeStringOrNumber(a, b *openapi.Schema) {
 	str.Title, str.Description = "", ""
 	num.Title, num.Description = "", ""
 
+	if num.Example.Kind() == jsontext.KindString {
+		num.Example = nil // it had none of its own, so improveExample gave it the string's
+	}
+
 	if num.Type == openapi.TypeInteger {
 		num.Type, num.Format = openapi.TypeNumber, openapi.FormatDouble
 	}
@@ -1409,6 +1439,26 @@ func mergeStringOrNumber(a, b *openapi.Schema) {
 		Description: a.Description,
 		OneOf:       openapi.SchemaList{&str, &num},
 	}
+
+	a.Replace(&merged)
+	b.Replace(&merged)
+}
+
+// isNumber reports whether tp is a number or an integer.
+func isNumber(tp openapi.DataType) bool { return tp == openapi.TypeNumber || tp == openapi.TypeInteger }
+
+// mergeNumberOrWords makes a and b a oneOf of a number and a string of words, the number first, each with its own
+// example: a value the API sends as a number, or as a word where it has none to send, such as "unlimited".
+func mergeNumberOrWords(a, b *openapi.Schema) {
+	num, str := *a, *b
+	if a.Type == openapi.TypeString {
+		num, str = *b, *a
+	}
+
+	num.Title, num.Description = "", ""
+	str.Title, str.Description = "", ""
+
+	merged := openapi.Schema{Title: a.Title, Description: a.Description, OneOf: openapi.SchemaList{&num, &str}}
 
 	a.Replace(&merged)
 	b.Replace(&merged)

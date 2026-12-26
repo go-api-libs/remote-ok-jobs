@@ -5,19 +5,9 @@
 
 # openapi-merge
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-merge.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-merge) ![Code Coverage](https://img.shields.io/badge/coverage-84%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-merge.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-merge) ![Code Coverage](https://img.shields.io/badge/coverage-86%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 <h3 align="center">Two views of the same endpoint, reconciled.</h3>
-
-<div align="center" id=badges>
-
-![Code Coverage](https://img.shields.io/badge/coverage-65.7%25-yellowgreen)
-
-</div>
-
-
-
-
 
 `openapi-merge` combines two [OpenAPI 3.x](https://spec.openapis.org/oas/v3.1.0)
 objects into one that covers both. It exists for the problem of *incomplete
@@ -95,8 +85,13 @@ particular ways that sample-derived schemas disagree:
 - **Numbers sent as strings** — a value seen as a numeric string, such as
   `"9.5"`, in one sample and as a number, such as `0.0`, in another becomes a
   `oneOf` of a string and a number; an integer's alternative is a number, as the
-  strings may hold fractions. A number beside a string that holds words, such as
+  strings may hold fractions. A `0.0` beside a string that holds words, such as
   `"foo"`, says no more than null, and the string stays.
+- **Numbers or words** — a value seen as a number in one response body and as
+  words in another, as a plan's traffic, `30` or `"unlimited"`, becomes a
+  `oneOf` of the two, the number first, and further samples go to theirs. A
+  parameter's value is no such sample: words sent to a parameter declared an
+  integer, such as `abc`, fail the merge.
 - **Dates with and without a time** — a value seen as a `date` in one sample and
   as a `date-time` in another, as Notion's date `start` is, becomes a `oneOf` of
   the two.
@@ -138,7 +133,6 @@ particular ways that sample-derived schemas disagree:
 go get github.com/MarkRosemaker/openapi-merge
 ```
 
-
 ```go
 import (
     "github.com/MarkRosemaker/openapi"
@@ -161,9 +155,9 @@ Merging is available for each object kind:
 | Function | Merges |
 |---|---|
 | `merge.Schema(a, b *openapi.Schema, isParam bool)` | Two schemas |
-| `merge.SchemaRefs(a *openapi.SchemaRefs, b openapi.SchemaRefs)` | Two sets of named schemas |
-| `merge.Parameter(a, b *openapi.Parameter)` | Two parameters |
-| `merge.Response(a, b *openapi.Response)` | Two responses |
+| `merge.Schemas(a *openapi.Schemas, b openapi.Schemas)` | Two sets of named schemas |
+| `merge.Parameter(a, b *openapi.Parameter)` | Two parameters, each with a schema |
+| `merge.Response(a, b *openapi.Response)` | Two responses: their descriptions and content |
 | `merge.MediaType(a, b *openapi.MediaType)` | Two media types |
 | `merge.Content(a *openapi.Content, b openapi.Content)` | Two content maps |
 
@@ -196,6 +190,7 @@ Two neighbours are easy to confuse with this one:
 
 - [**Go Reference**](https://pkg.go.dev/github.com/MarkRosemaker/openapi-merge): API documentation.
 - [**Architecture**](docs/architecture.md): how the parts fit together.
+- [**Roadmap**](docs/roadmap.md): what is planned and not yet done.
 
 ## Contributing
 

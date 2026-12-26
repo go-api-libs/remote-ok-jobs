@@ -27,7 +27,10 @@ type Document struct {
 	// ImportPath is the generated package's import path, which the package <package>test of a fake imports.
 	ImportPath string   `json:"-"`
 	BaseURL    URLParts `json:"baseURL,omitzero"`
-	UserAgent  string   `json:"userAgent,omitzero"`
+	// OtherServers are the servers the specification lists after the first: the API is served at each, so a recording
+	// made against one is a call to the operation at the same path below it.
+	OtherServers []URLParts `json:"otherServers,omitempty"`
+	UserAgent    string     `json:"userAgent,omitzero"`
 	// UserAgentParam is the required User-Agent header the operations declare, if any: the client then reads the agent
 	// from its environment variable, takes one by WithUserAgent, and requires it, as an API that refuses a request whose
 	// agent names no contact needs one from the caller.
@@ -80,19 +83,33 @@ type Document struct {
 	// InteractionCalls holds one entry per matched interaction.
 	// Populated at code-gen time; not serialized to ir.json (too noisy).
 	InteractionCalls InteractionCalls `json:"-"`
-	// InteractionClients are the clients beside the plain one that interaction calls are made on, one per set of
-	// optional keys a recording carried.
+	// InteractionClients are the clients beside the plain one that interaction calls are made on, one per server
+	// besides the first a recording was made against and set of optional keys it carried.
 	InteractionClients []InteractionClient `json:"-"`
 }
 
-// InteractionClient is a client of the interactions test that also sends optional keys, each set by its Option.
+// InteractionClient is a client of the interactions test that calls another server than the first, or also sends
+// optional keys, each set by its Option.
 type InteractionClient struct {
-	Name    string
+	Name string
+	// Server is the server it calls, one of [Document.OtherServers]; nil for the first.
+	Server  *URLParts
 	Options []string
 }
 
 // InteractionCalls are the operation calls extracted from the recorded interactions, one per matched interaction.
 type InteractionCalls []InteractionCall
+
+// On reports whether a call is made on the client of that variable: one no call is made on is not declared.
+func (calls InteractionCalls) On(client string) bool {
+	for _, call := range calls {
+		if call.Client == client {
+			return true
+		}
+	}
+
+	return false
+}
 
 // InteractionCall is one operation call extracted from a recorded interaction.
 type InteractionCall struct {
@@ -114,8 +131,8 @@ type InteractionCall struct {
 	// carries the same body the interaction was recorded with, instead of
 	// a zero value.
 	BodyLiteral string
-	// Client is the variable of the client the call is made on: c, or an [InteractionClient] that sends the optional
-	// keys the recording carried.
+	// Client is the variable of the client the call is made on: c, or an [InteractionClient] that calls the server
+	// the recording was made against and sends the optional keys it carried.
 	Client string
 }
 
@@ -182,6 +199,11 @@ type Operation struct {
 	TimeoutMS int64 `json:"timeoutMS,omitzero"`
 
 	pagination paginationExt // what the operation's x-pagination says
+}
+
+// OptionalHeaders are the header parameters the client sends only where they are set.
+func (op Operation) OptionalHeaders() Params {
+	return slices.DeleteFunc(slices.Clone(op.HeaderParams), func(p Param) bool { return p.Required })
 }
 
 // ParamsInStruct are the query and header parameters, which the client method takes in its params struct.
@@ -479,6 +501,10 @@ type Field struct {
 	// IsUnixText is true, beside IsUnix or IsUnixMilli, when the unix time is written as a string of digits, such as
 	// "1795464914": see [Document.HasUnixTextTimeFields] and [Document.HasUnixMilliTextTimeFields].
 	IsUnixText bool `json:"isUnixText,omitzero"`
+
+	// zeroPointer is set where the field is a pointer only so that a request can send its zero value, see
+	// [zeroIsAValue]: a type no request sends drops it, see [dropDecodedPointers].
+	zeroPointer bool
 }
 
 // EnumValue is one member of an enum type.
@@ -888,8 +914,8 @@ type APIKey struct {
 }
 
 // BaseURLExpr returns the Go expression for the URL an operation builds its
-// request path on: the client's, or serverURL with the server the path item
-// named for itself. The latter stays overridable -- WithBaseURL has to reach
+// request path on: the client's, or serverURL with the server the operation or
+// its path item names. The latter stays overridable -- WithBaseURL has to reach
 // every operation, or a caller cannot point the client at a test server.
 func (op Operation) BaseURLExpr() string {
 	if op.BaseURL == nil {

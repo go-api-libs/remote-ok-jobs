@@ -31,10 +31,12 @@ cost you something.
   pull request if it fits, and on `docs/roadmap.md` if it is bigger than it.
   Not in a second branch.
 - While a branch is open, leave `main` alone. Do not go looking for what
-  has changed on it, and do not merge it in. Reconciling is its own
-  instruction, and you will be given it when it is wanted. Where the pull
-  request stops being mergeable, say so and stop — that is the instruction
-  arriving, and it is not yours to give yourself.
+  has changed on it, and do not merge it in to keep up with it.
+- Where the pull request stops being mergeable, resolve the conflicts at once,
+  without being asked: merge `main` into the branch, never rebase or
+  force-push, and keep both what it changed and the branch's work. Run
+  `make ready`, push, and say in the chat what conflicted and how it was
+  resolved.
 - Once the pull request has merged, `main` is yours to read again: see
   [The next step](#the-next-step).
 
@@ -72,6 +74,8 @@ says.
 - Push each commit as soon as it is made.
 - Open the pull request yourself once there is something to review. Do not
   wait to be asked for it.
+- Every mention of a pull request in the chat is a link to it, never a bare
+  number.
 
 ## Generated files
 
@@ -225,9 +229,14 @@ fields of its own. `server.Reply` is from `github.com/go-api-libs/api/server`.
 - Reply to review feedback in the conversation with whoever raised it, not as
   a comment on the pull request.
 - Resolve a thread once you have acted on it.
-- Watching a pull request costs nothing, so do not spend a turn subscribing
-  or unsubscribing and do not ask which is wanted. If it happens by itself,
-  leave it. You will be told when there is a review to act on.
+- Watching a pull request costs nothing, so leave it watched: never
+  unsubscribe, not even once it has merged or closed. The call stops the
+  session until the owner approves it. Do not subscribe either, and do not
+  ask which is wanted. If watching starts by itself, leave it. You will be
+  told when there is a review to act on.
+- A scheduled task that runs once turns itself off afterwards, so leave it
+  rather than delete it: deleting one stops the session until the owner
+  confirms it.
 
 ## The next step
 
@@ -238,7 +247,9 @@ one thing that matters most now.
 
 - **A question is open:** ask it, again if it went unanswered.
 - **A pull request needs more:** say what it needs.
-- **A pull request is ready:** suggest merging it, with its link.
+- **A pull request is ready:** run `make ready` once more, on the branch as
+  it is pushed, and commit and push what it changes. Once it passes, suggest
+  merging the pull request.
 - **A pull request has merged:** pull `main` and read what changed on it
   besides your work. The owner changes the roadmap and the code outside the
   conversation. Then suggest the top one to three ways forward, from the

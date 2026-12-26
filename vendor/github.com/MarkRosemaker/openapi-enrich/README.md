@@ -9,20 +9,13 @@
 
 <h3 align="center">Build an API spec out of the traffic you already have.</h3>
 
-<div align="center" id=badges>
-
-![Code Coverage](https://img.shields.io/badge/coverage-72.4%25-yellowgreen)
-
-</div>
-
-
-
-
-
 `openapi-enrich` enriches an [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0)
 document from observed HTTP traffic. Feed it a document and a set of recorded
 request/response pairs, and it adds the paths, operations, parameters, request
 bodies, and response schemas it can infer from them.
+
+It is a command that makes the calls for you and records them, and a Go package for
+traffic you have already.
 
 ## Introduction
 
@@ -59,6 +52,12 @@ What it infers:
 - **Query parameters** — schema inferred from values; comma-separated values
   become non-exploded arrays, and a parameter given more than once, as
   Alpha Vantage's `RANGE=2023-07-01&RANGE=2023-08-31`, an exploded one.
+  Digits are an integer only as an integer is written back: `+966551234567`
+  and `01001234567` stay strings, since an integer would lose the `+` or the
+  `0`. A value sent as text never contradicts a string, so a parameter,
+  query or header, that the document declares a string takes any value as
+  one: digits, `true` or `a,b`. A response body is JSON, whose `123` is a
+  number, so this is for parameters alone.
 - **Request headers** — `Authorization` creates an HTTP security scheme;
   `x-*` and other custom headers become header parameters.
 - **Security** — an operation only called without `Authorization` gets
@@ -153,21 +152,51 @@ The traffic is read as interactions of
 [cassette](https://github.com/MarkRosemaker/cassette), which records and replays
 HTTP calls: `cassette.Replay(ias, cassette.RecordMisses(nil))` records a
 client's calls, with credentials masked before anything is written. The CLI
-records through it too, and cuts long arrays in response bodies down to a few
-representative elements with `-trim-examples`.
+records through it too, and with `-trim-examples` writes long arrays in response
+bodies cut down to a few representative elements, once it has learned from them
+whole.
 
 ## Usage
 
+### The command
+
 ```bash
 go get -tool github.com/MarkRosemaker/openapi-enrich/cmd/openapi-enrich
+mkdir api
 ```
 
-or
+List the calls to make in `api/interactions.json`:
+
+```json
+[
+	{"request": {"method": "GET", "url": "https://api.example.com/users"}},
+	{"request": {"method": "GET", "url": "https://api.example.com/users/1"}}
+]
+```
+
+Then run it:
+
+```bash
+go tool openapi-enrich
+```
+
+It makes every call that has no response yet, writes the responses into the same file, and
+writes what they show into `api/openapi.json`. To learn more of the API, add calls and run it
+again: what is recorded is not called again. Without a file, it writes one with an empty call
+to fill in.
+
+| Flag | |
+|---|---|
+| `-spec` | the specification, if not `api/openapi.json` |
+| `-ia` | the calls, if not `api/interactions.json` |
+| `-auth` | the `Authorization` header to send, such as `"Bearer …"`, which is masked in the file |
+| `-trim-examples` | the number of elements to keep of each list in a recorded response; it is learned from whole first, so a response can be added to the file as it came |
+
+### The package
 
 ```bash
 go get github.com/MarkRosemaker/openapi-enrich
 ```
-
 
 ```go
 import (
@@ -208,9 +237,9 @@ Schemas are left inline — the caller composes any post-processing as needed.
 
 ## Design
 
-- **No I/O** — the caller loads and saves the spec.
+- **No I/O** in the package — the caller loads and saves the spec; the command does it for you.
 - **No flatten/tidy/sort** — use separate libraries for those.
-- **Own interaction types** — no dependency on a specific HTTP recording format.
+- **One recording format** — the interactions of [cassette](https://github.com/MarkRosemaker/cassette).
 
 The result of enrichment is deliberately raw: inline schemas, unsorted, unpolished.
 Turning that into something pleasant to read or generate from is the job of the
