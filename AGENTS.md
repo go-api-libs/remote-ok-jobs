@@ -31,10 +31,12 @@ cost you something.
   pull request if it fits, and on `docs/roadmap.md` if it is bigger than it.
   Not in a second branch.
 - While a branch is open, leave `main` alone. Do not go looking for what
-  has changed on it, and do not merge it in. Reconciling is its own
-  instruction, and you will be given it when it is wanted. Where the pull
-  request stops being mergeable, say so and stop — that is the instruction
-  arriving, and it is not yours to give yourself.
+  has changed on it, and do not merge it in to keep up with it.
+- Where the pull request stops being mergeable, resolve the conflicts at once,
+  without being asked: merge `main` into the branch, never rebase or
+  force-push, and keep both what it changed and the branch's work. Run
+  `make ready`, push, and say in the chat what conflicted and how it was
+  resolved.
 - Once the pull request has merged, `main` is yours to read again: see
   [The next step](#the-next-step).
 
@@ -96,12 +98,19 @@ it inferred from an interaction that no longer exists.
 
 `api/interactions.json` is the evidence the library's types rest on: each
 interaction is a real call to the API, recorded by the client in debug mode,
-which masks credentials and shortens long strings. Never write or edit one by
-hand, and never remove one unasked, least of all to make a type hold: where
-an interaction contradicts a type, the type is wrong. Evidence you need and
-do not have comes from a new recorded call, which takes the API key and may
-cost money, so ask for it. An interaction restored from git goes back
-exactly as it was recorded.
+which masks credentials and shortens long strings. Never write one by hand,
+nor edit one once added, and never remove one unasked, least of all to make
+a type hold: where an interaction contradicts a type, the type is wrong.
+
+An answer an app's debug file holds goes in as it came, unless it shows
+nothing new. `openapi-enrich -trim-examples`, which `make ready` runs, learns
+from the whole of it, then writes each array back cut down to 20 elements, so
+the evidence stays small. Afterwards, every answer of the debug file decodes,
+with no value the specification lacks.
+
+Evidence you need and do not have comes from a new recorded call, which
+takes the API key and may cost money, so ask for it. An interaction restored
+from git goes back exactly as it was recorded.
 
 `.gitignore` is the exception: only the marked block at its head is
 generated. Your own rules go below that block, where they win — in a
