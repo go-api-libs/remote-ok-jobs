@@ -1,0 +1,23 @@
+{
+	"description": "Build up an OpenAPI specification in Go from observed HTTP traffic, inferring paths, operations, parameters, request bodies, response schemas, and string formats from real requests and responses.",
+	"topics": [
+		"api",
+		"api-discovery",
+		"api-tools",
+		"go",
+		"http",
+		"json",
+		"openapi",
+		"reverse-engineering",
+		"schema-inference",
+		"swagger"
+	],
+	"coverage": 84.7,
+	"devtoolVersion": "v0.0.0-20261223232309-1758719ab783",
+	"kind": "cli",
+	"tools": {
+		"golangci-lint": "v2.16.0",
+		"govulncheck": "v1.11.0",
+		"pkgsite": "v0.8.0"
+	}
+}

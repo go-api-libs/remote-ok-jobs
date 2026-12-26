@@ -1,0 +1,20 @@
+{
+	"description": "Record HTTP calls as JSON cassettes and replay them: an http.RoundTripper to mock any Go HTTP client in tests, record real traffic, and check calls strictly, with credentials masked before anything is written.",
+	"topics": [
+		"cassette",
+		"go",
+		"http",
+		"mock",
+		"record-replay",
+		"testing",
+		"vcr"
+	],
+	"coverage": 88.1,
+	"devtoolVersion": "v0.0.0-20261223232309-1758719ab783",
+	"kind": "library",
+	"tools": {
+		"golangci-lint": "v2.16.0",
+		"govulncheck": "v1.11.0",
+		"pkgsite": "v0.8.0"
+	}
+}

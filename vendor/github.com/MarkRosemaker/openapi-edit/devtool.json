@@ -1,0 +1,22 @@
+{
+	"description": "Safely make structural edits to an OpenAPI specification in Go, such as renaming a schema and rewriting every $ref that points to it, so that the document still resolves afterwards.",
+	"topics": [
+		"api",
+		"api-tools",
+		"go",
+		"json",
+		"openapi",
+		"refactoring",
+		"schema",
+		"swagger"
+	],
+	"coverage": 91.3,
+	"devtoolVersion": "v0.0.0-20261224105356-90e2b53ae678",
+	"reviewed": "2026-12-24T10:53:39Z",
+	"kind": "library",
+	"tools": {
+		"golangci-lint": "v2.16.0",
+		"govulncheck": "v1.11.0",
+		"pkgsite": "v0.8.0"
+	}
+}

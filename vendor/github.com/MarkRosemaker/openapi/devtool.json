@@ -1,0 +1,25 @@
+{
+	"description": "Parse, validate, format, and write OpenAPI specifications in Go. The foundation of a family of composable tools for comparing, editing, flattening, deduplicating, enriching, and generating code from specs.",
+	"topics": [
+		"api",
+		"api-documentation",
+		"api-management",
+		"api-specification",
+		"api-tools",
+		"go",
+		"json",
+		"openapi",
+		"swagger",
+		"validation",
+		"yaml"
+	],
+	"coverage": 92.6,
+	"devtoolVersion": "v0.0.0-20261224105356-90e2b53ae678",
+	"reviewed": "2026-12-24T10:21:08Z",
+	"kind": "library",
+	"tools": {
+		"golangci-lint": "v2.16.0",
+		"govulncheck": "v1.11.0",
+		"pkgsite": "v0.8.0"
+	}
+}
