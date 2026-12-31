@@ -3,7 +3,9 @@
 
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1.0-blue)](./api/openapi.json) [![Official Documentation](https://img.shields.io/badge/docs-API-blue)](https://www.remoteok.com) ![API Health](https://img.shields.io/badge/API_health-70%25-yellowgreen) [![Go Reference](https://pkg.go.dev/badge/github.com/go-api-libs/remote-ok-jobs.svg)](https://pkg.go.dev/github.com/go-api-libs/remote-ok-jobs) ![Code Coverage](https://img.shields.io/badge/coverage-91%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-Remote OK is the #1 remote-only jobs board on the web. It has over 30,000+ remote job listings, adding new ones every day. With this API, now you can build apps with our data feed which covers 80% of remote jobs on the web. ([Source](https://freepublicapis.com/remote-ok-jobs-api))
+<h3 align="center">Jobs you can do from anywhere, in Go</h3>
+
+A Go client for the job board [Remote OK](https://remoteok.com). It gets the newest jobs that can be done from anywhere, with the company, the pay and the skills each asks for. It needs no key.
 
 Remote OK's API terms ask you to link back to each job's URL on Remote OK and to name Remote OK as the source; otherwise they suspend access. The API's first array element repeats these terms.
 
@@ -15,7 +17,6 @@ To install the library, use the following command:
 go get github.com/go-api-libs/remote-ok-jobs/pkg/remoteokjobs
 ```
 
-
 ### Example: Get Remote Jobs
 
 ```go
@@ -23,6 +24,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/go-api-libs/remote-ok-jobs/pkg/remoteokjobs"
 )
@@ -33,15 +35,15 @@ func main() {
 		panic(err)
 	}
 
-	ctx := context.Background()
-	jobs, err := c.GetJobs(ctx)
+	jobs, err := c.GetJobs(context.Background())
 	if err != nil {
 		panic(err)
 	}
 
-	// Use jobs slice
+	for _, job := range jobs[1:] { // the first holds the API's terms, not a job
+		fmt.Println(job.Position, "at", job.Company, job.URL.String())
+	}
 }
-
 ```
 
 ## Additional Information

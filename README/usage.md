@@ -4,7 +4,6 @@ To install the library, use the following command:
 go get github.com/go-api-libs/remote-ok-jobs/pkg/remoteokjobs
 ```
 
-
 ### Example: Get Remote Jobs
 
 ```go
@@ -12,6 +11,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/go-api-libs/remote-ok-jobs/pkg/remoteokjobs"
 )
@@ -22,13 +22,13 @@ func main() {
 		panic(err)
 	}
 
-	ctx := context.Background()
-	jobs, err := c.GetJobs(ctx)
+	jobs, err := c.GetJobs(context.Background())
 	if err != nil {
 		panic(err)
 	}
 
-	// Use jobs slice
+	for _, job := range jobs[1:] { // the first holds the API's terms, not a job
+		fmt.Println(job.Position, "at", job.Company, job.URL.String())
+	}
 }
-
 ```
