@@ -13,8 +13,8 @@
 		"remote-ok-jobs-api",
 		"remoteokjobs"
 	],
-	"coverage": 91.9,
-	"devtoolVersion": "v0.0.0-20270101020912-fe309f2e6a27",
+	"coverage": 90.7,
+	"devtoolVersion": "v0.0.0-20270101151458-701834b69179",
 	"kind": "apilib",
 	"reviewed": "2026-12-31T16:31:59Z",
 	"tools": {
