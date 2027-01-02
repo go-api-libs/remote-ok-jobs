@@ -76,6 +76,7 @@ func (c *Client) GetJobs(ctx context.Context) (Jobs, error) {
 	u := c.baseURL.JoinPath("api")
 	req := (&http.Request{
 		Header: http.Header{
+			"Accept":     []string{"application/json"},
 			"User-Agent": []string{c.userAgent},
 		},
 		Host:       u.Host,
